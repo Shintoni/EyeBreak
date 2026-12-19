@@ -13,6 +13,7 @@ import 'package:open_wearable/view_models/wearables_provider.dart';
 import 'package:open_wearable/widgets/connector_activity_indicator.dart';
 import 'package:open_wearable/widgets/recording_activity_indicator.dart';
 import 'package:open_wearable/widgets/sensors/sensor_page_spacing.dart';
+import 'package:open_wearable/apps/ear_warmer/widgets/ear_warmer_measurement_view.dart';
 import 'package:provider/provider.dart';
 
 /// Metadata and launch configuration for one built-in wearable app.
@@ -53,6 +54,9 @@ const List<String> _heartSupportedDevices = [
 const List<String> _sealCheckSupportedDevices = [
   "OpenEarable",
 ];
+const List<String> _earWarmerSupportedDevices = [
+  "OpenEarable",
+];
 final List<WearableCapabilityRequirement> _postureRequiredCapabilities = [
   WearableCapabilityRequirement.capability<SensorManager>(
     label: 'sensor streaming',
@@ -68,7 +72,11 @@ final List<WearableCapabilityRequirement> _sealCheckRequiredCapabilities = [
     label: 'audio response measurement',
   ),
 ];
-
+final List<WearableCapabilityRequirement> _earWarmerRequiredCapabilities = [
+  WearableCapabilityRequirement.capability<SensorManager>(
+    label: 'sensor streaming',
+  ),
+];
 Sensor? _findOpticalTemperatureSensor(List<Sensor> sensors) {
   String normalizeToken(String input) {
     return input
@@ -217,6 +225,30 @@ final List<AppInfo> _apps = [
         return SealCheckMeasurementView(
           left: position == DevicePosition.right ? null : manager,
           right: position == DevicePosition.right ? manager : null,
+        );
+      },
+    ),
+  ),
+  AppInfo(
+    logoPath: "lib/apps/ear_warmer/assets/ear_warmer-icon.png",
+    title: "Ear Warmer",
+    description: "Keep those ears on fire! 🔥",
+    supportedDevices: _earWarmerSupportedDevices,
+    requiredCapabilities: _earWarmerRequiredCapabilities,
+    accentColor: _appAccentColor,
+    widget: SelectEarableView(
+      supportedDevicePrefixes: _earWarmerSupportedDevices,
+      requiredCapabilities: _earWarmerRequiredCapabilities,
+      startApp: (wearable, sensorConfigProvider) async {
+        final sensors = wearable.requireCapability<SensorManager>().sensors;
+        final temperatureSensor = _findOpticalTemperatureSensor(sensors);
+
+        await sensorConfigProvider.turnOffAllSensors();
+
+        return EarWarmerMeasurementView(
+          wearable: wearable,
+          sensorConfigProvider: sensorConfigProvider,
+          temperatureSensor: temperatureSensor,
         );
       },
     ),
