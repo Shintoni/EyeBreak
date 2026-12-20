@@ -13,6 +13,7 @@ import 'package:open_wearable/view_models/wearables_provider.dart';
 import 'package:open_wearable/widgets/connector_activity_indicator.dart';
 import 'package:open_wearable/widgets/recording_activity_indicator.dart';
 import 'package:open_wearable/widgets/sensors/sensor_page_spacing.dart';
+import 'package:open_wearable/apps/chew_coach/widgets/chew_coach_view.dart';
 import 'package:provider/provider.dart';
 
 /// Metadata and launch configuration for one built-in wearable app.
@@ -53,6 +54,9 @@ const List<String> _heartSupportedDevices = [
 const List<String> _sealCheckSupportedDevices = [
   "OpenEarable",
 ];
+const List<String> _chewCoachSupportedDevices = [
+  "OpenEarable",
+];
 final List<WearableCapabilityRequirement> _postureRequiredCapabilities = [
   WearableCapabilityRequirement.capability<SensorManager>(
     label: 'sensor streaming',
@@ -68,6 +72,29 @@ final List<WearableCapabilityRequirement> _sealCheckRequiredCapabilities = [
     label: 'audio response measurement',
   ),
 ];
+
+final List<WearableCapabilityRequirement> _chewCoachRequiredCapabilities = [
+  WearableCapabilityRequirement.capability<SensorManager>(
+    label: 'sensor streaming',
+  ),
+];
+
+Sensor? _findChewSensor(List<Sensor> sensors) {
+  for (final s in sensors) {
+    if (s.sensorName.toLowerCase() != 'accelerometer') continue;
+    final isRaw = s.axisUnits.any((u) => u.toLowerCase().contains('lsb'));
+    if (isRaw) return s;
+  }
+  return null;
+}
+
+/// Finds the IMU gyroscope, used as a head-motion gate for the chew detection.
+Sensor? _findGyroSensor(List<Sensor> sensors) {
+  for (final s in sensors) {
+    if (s.sensorName.toLowerCase() == 'gyroscope') return s;
+  }
+  return null;
+}
 
 Sensor? _findOpticalTemperatureSensor(List<Sensor> sensors) {
   String normalizeToken(String input) {
@@ -217,6 +244,40 @@ final List<AppInfo> _apps = [
         return SealCheckMeasurementView(
           left: position == DevicePosition.right ? null : manager,
           right: position == DevicePosition.right ? manager : null,
+        );
+      },
+    ),
+  ),
+  AppInfo(
+    logoPath:
+        "lib/apps/chew_coach/assets/chew-coach-icon.png", // Platzhalter, später eigenes Icon
+    title: "Chew Coach",
+    description: "Track your chewing pace",
+    supportedDevices: _chewCoachSupportedDevices,
+    requiredCapabilities: _chewCoachRequiredCapabilities,
+    accentColor: _appAccentColor,
+    widget: SelectEarableView(
+      supportedDevicePrefixes: _chewCoachSupportedDevices,
+      requiredCapabilities: _chewCoachRequiredCapabilities,
+      startApp: (wearable, sensorConfigProvider) async {
+        final sensors = wearable.requireCapability<SensorManager>().sensors;
+
+        // ↓ HIER: alle Sensornamen ins Terminal loggen
+        for (final s in sensors) {
+          debugPrint(
+            'SENSOR: "${s.sensorName}" axes=${s.axisNames} units=${s.axisUnits}',
+          );
+        }
+
+        final chewSensor = _findChewSensor(sensors);
+        final gyroSensor = _findGyroSensor(sensors);
+        await sensorConfigProvider.turnOffAllSensors();
+
+        return ChewCoachView(
+          wearable: wearable,
+          sensorConfigProvider: sensorConfigProvider,
+          chewSensor: chewSensor,
+          gyroSensor: gyroSensor, // ← neu
         );
       },
     ),

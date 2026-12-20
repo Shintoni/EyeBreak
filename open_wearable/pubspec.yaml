@@ -101,6 +101,7 @@ flutter:
     - lib/apps/posture_tracker/assets/
     - lib/apps/heart_tracker/assets/
     - lib/apps/seal_check/assets/
+    - lib/apps/chew_coach/assets/
     - lib/assets/devices/phone-app.png
     - lib/assets/fonts/OFL.txt
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
